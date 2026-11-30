@@ -1,8 +1,8 @@
-# Name:
-# OSU Email:
+# Name: Felipe Zarco
+# OSU Email: zarcoj@oregonstate.edu
 # Course: CS261 - Data Structures
-# Assignment:
-# Due Date:
+# Assignment: 6
+# Due Date: 11/30/2026
 # Description:
 
 
@@ -90,66 +90,243 @@ class HashMap:
 
     def put(self, key: str, value: object) -> None:
         """
-        TODO: Write this implementation
+        class function put
+
+        The function helps put the key and value within the HashMap utilizing the given Hash Function in the object
+        when initialized.
+
+        The key and value are stored in a LinkedList singly linked node.
+
+        Args:
+            key (str)
+            value (object)
+
+        Return:
+            None
         """
-        pass
+        # First check load factor to resize
+        if self.table_load() >= 1:
+             # Genereate new capacity based on the next prime value of the current capacity
+             new_cap = self.get_capacity() * 2
+             self.resize_table(new_cap)
+        hash_key = self._hash_function(key) # The Hash Value
+        hash_idx = hash_key % self.get_capacity() # The Hash Index
+        ll = self._buckets.get_at_index(hash_idx)
+        # Get the node if the key exists
+        node = ll.contains(key)
+        # Update the node object in place
+        if node:
+            node.value = value
+            self._buckets.set_at_index(hash_idx, ll)
+        else:
+            # Insert the value 
+            ll.insert(key, value)
+            self._buckets.set_at_index(hash_idx, ll)
+            self._size += 1 
 
     def resize_table(self, new_capacity: int) -> None:
         """
-        TODO: Write this implementation
+        class function resize_table
+
+        Function resizes the hashmap table up based on the new capacity input.
+        The table is resized to a prime integer.
+
+        Args:
+            new_capacity (int): new capacity to reset the size of the table to
+
+        Return:
+            None
         """
-        pass
+        if new_capacity < 1:
+            return
+
+        if not self._is_prime(new_capacity):
+            new_capacity = self._next_prime(new_capacity)
+
+        while new_capacity < self._size:
+            new_capacity = self._next_prime(new_capacity * 2)
+
+        # create new Dynamic array to copy the elements of the table over
+        new_buckets = DynamicArray()
+        for _ in range(new_capacity):
+            new_buckets.append(LinkedList())
+        
+        for ix in range(self._buckets.length()):
+            #Rehash the index from the old buckets
+            # use lnkedlistiterator
+            for node in self._buckets.get_at_index(ix):
+                # Here we calculate the new hash index
+                idx = self._hash_function(node.key) % new_capacity
+                new_buckets.get_at_index(idx).insert(node.key, node.value)
+
+        # Overwrite current table with new table
+        self._buckets = new_buckets
+        self._capacity = new_capacity
+        return
 
     def table_load(self) -> float:
         """
-        TODO: Write this implementation
+        class function table_load
+
+        This function calculates the load factor of the table given the number of buckets
+        and the number of elements or the size of the hashmap.
+
+        Args:
+            None
+
+        Return:
+            float number of the table load factor
         """
-        pass
+        # total elements
+        n = self.get_size()
+        # total buckets
+        cap = self.get_capacity()
+        m = cap if cap != 0 else 1 # Division error capture to ensure no division by 0
+        # load_factor
+        return n / m
 
     def empty_buckets(self) -> int:
         """
-        TODO: Write this implementation
+        class function empty_buckets
+
+        Returns the total empty buckets available within the HashMap
+
+        Args:
+            None
+
+        Return:
+            int of the total number of empty buckets
         """
-        pass
+        total_empty_buckets = 0
+        for ix in range(self._buckets.length()):
+            bucket = self._buckets.get_at_index(ix)
+            total_empty_buckets += 1 if bucket.length() == 0 else 0
+        return total_empty_buckets
 
     def get(self, key: str) -> object:
         """
-        TODO: Write this implementation
+        class function get
+
+        returns the value of the key within the given HashMap
+
+        Args:
+            key (str): key for the given value
+
+        Return:
+            python object value if it exists otherwise None
         """
-        pass
+        hash_idx = self._hash_function(key) % self.get_capacity()
+        ll = self._buckets.get_at_index(hash_idx)
+        node = ll.contains(key)
+        if node:
+            return node.value
+        return
+
 
     def contains_key(self, key: str) -> bool:
         """
-        TODO: Write this implementation
+        class function contains_key
+
+        Return bool if the key exists within the given HashMap
+
+        Args:
+            key (str): key to search within the HashMap
+
+        Return:
+            bool if the key exists
         """
-        pass
+        # Utilize get function to return if it is None or not
+        hash_idx = self._hash_function(key) % self.get_capacity()
+        ll = self._buckets.get_at_index (hash_idx)
+        return ll.contains(key) is not None
 
     def remove(self, key: str) -> None:
         """
-        TODO: Write this implementation
+        class function remove
+
+        The function helps remove the key and value within the HashMap. If the key exists,
+        then the value will be removed and the size will decrement
+
+        Args:
+            key (str): key to remove from the hashmap
+
+        Return:
+            None
         """
-        pass
+        idx = self._hash_function(key) % self.get_capacity()
+        bucket = self._buckets.get_at_index(idx)
+        if bucket.contains(key):
+            bucket.remove(key)
+            self._size -= 1
 
     def get_keys_and_values(self) -> DynamicArray:
         """
-        TODO: Write this implementation
+        class function get_keys_and_values
+
+        Function that helps return the list of keys and values found within the HashMap as
+        an array of tuples.
+
+        Args:
+            None
+
+        Return:
+            DynamicArray of tuples of each combination of keys and values found
         """
-        pass
+        kvs = DynamicArray()
+        for ix in range(self.get_capacity()):
+            bucket = self._buckets.get_at_index(ix)
+            for node in bucket:
+                kvs.append((node.key, node.value))
+
+        return kvs
 
     def clear(self) -> None:
         """
-        TODO: Write this implementation
+        class function clear
+
+        This functions help reset the HashMap buckets
         """
-        pass
+        self._buckets = DynamicArray()
+        self._size = 0
+        for _ in range(self.get_capacity()):
+            self._buckets.append(LinkedList())
 
 
 def find_mode(da: DynamicArray) -> tuple[DynamicArray, int]:
     """
-    TODO: Write this implementation
+    find_mode function
+
+    This standalone function takes a DynamicArray as input and finds the mode
+    or frequency of the DynamicArray.
+
+    Args:
+        da (DynamicArray): array of values to calculate the mode from
+
+    Return:
+        tuple[DynamicArray, int] of the array of value(s) found and their mode / frequency
     """
     # if you'd like to use a hash map,
     # use this instance of your Separate Chaining HashMap
-    map = HashMap()
+    counter = HashMap() # Use this to store the counts for the given value
+    returnArray = DynamicArray()
+    mode = 0
+    for ix in range(da.length()):
+        val = da.get_at_index(ix)
+        key=str(val)
+        count_at_key = counter.get(key) # If not in the HashMap will return None
+        new_count = 1 + count_at_key if count_at_key else 1
+        counter.put(key, new_count)
+
+        if new_count > mode:
+            mode = new_count
+            # Reset the DynamicArray tracker since we found a new mode / max
+            returnArray = DynamicArray()
+            returnArray.append(val)
+        elif new_count == mode:
+            # Since found a matching count, append value to array
+            returnArray.append(val) 
+
+    return returnArray, mode
 
 
 # ------------------- BASIC TESTING ---------------------------------------- #

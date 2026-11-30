@@ -1,12 +1,40 @@
-# Name:
-# OSU Email:
+# Name: Felipe Zarco
+# OSU Email: zarcoj@oregonstate.edu
 # Course: CS261 - Data Structures
-# Assignment:
-# Due Date:
-# Description:
+# Assignment: 6
+# Due Date: 11/30/2026
+# Description: HashMap OA
 
 from a6_include import (DynamicArray, HashEntry,
                         hash_function_1, hash_function_2)
+
+class HashMapIterator:
+    """HashMapIterator object to help iterate through HashEntry values in the DynamicArray"""
+
+    def __init__(self,
+                 buckets: DynamicArray,
+                 ):
+        """class initialization method """
+        self._buckets = buckets
+        self._index = 0
+
+    def __iter__(self) -> "HashMapIterator":
+        """Return the iterator object"""
+        return self
+
+    def __next__(self) -> HashEntry:
+        """class __next__ method to return the Hashentry"""
+        # go through each bucket in the dynamic array
+        while self._index < self._buckets.length():
+            entry = self._buckets.get_at_index(self._index)
+            self._index += 1
+            # check if the entry is an object and that it is not a tombstone
+            if entry and not entry.is_tombstone:
+                return entry
+
+        raise StopIteration
+        
+
 
 
 class HashMap:
@@ -87,69 +115,276 @@ class HashMap:
 
     def put(self, key: str, value: object) -> None:
         """
-        TODO: Write this implementation
+        class function put
+        
+        The function helps put the key and value within the HashMap utilizing the given Hash Function in the object
+        when initialized.
+
+        The key and value are stored in a DynamicArray as a HashEntry object
+
+        Args:
+            key (str)
+            value (object)
+
+        Return:
+            None
         """
-        pass
+        if self.table_load() >= 0.5:
+            # Genereate new capacity based on the next prime value of the current capacity
+            new_cap = self.get_capacity() * 2
+            self.resize_table(new_cap)
+        hash_key = self._hash_function(key) # The Hash Value
+        hash_idx = hash_key % self.get_capacity() # The Hash Index
+        entry = self._buckets.get_at_index(hash_idx)
+        # Get the node if the key exists
+        # Update the node object in place
+        j = 0
+        tomb_idx = None
+        cap = self.get_capacity()
+        while j < cap:
+            hash_idx = (hash_key + j ** 2) % self.get_capacity() # The Hash Index
+            entry = self._buckets.get_at_index(hash_idx)
+            if entry is None:
+                insert_idx = tomb_idx if tomb_idx is not None else hash_idx
+                self._buckets.set_at_index(insert_idx, HashEntry(key, value))
+                self._size += 1
+                return
+
+            if entry.is_tombstone:
+                # This allows us to track the first tombstone only
+                if tomb_idx is None:
+                    tomb_idx = hash_idx
+            elif entry.key == key:
+                # If we have found the same key, we will overwrite the entry of that key
+                entry.value = value
+                return
+            
+            j += 1
+        # If we go through the whole while loop, and we have a tombstone but 
+        # no empty entries, we will overwrite the first tombstone we found
+        if tomb_idx is not None:
+            self._buckets.set_at_index(tomb_idx, HashEntry(key, value))
+            self._size += 1
 
     def resize_table(self, new_capacity: int) -> None:
         """
-        TODO: Write this implementation
+        class function resize_table
+        
+        Function resizes the hashmap table up based on the new capacity input.
+        The table is resized to a prime integer.
+
+        Args:
+            new_capacity (int): new capacity to reset the size of the table to
+
+        Return:
+            None
         """
-        pass
+        # Do nothing is new capacity is less than the size
+        if new_capacity < self._size:
+            return
+
+        if not self._is_prime(new_capacity):
+            new_capacity = self._next_prime(new_capacity)
+
+        while new_capacity < self._size:
+            new_capacity = self._next_prime(new_capacity * 2)
+
+        # create new Dynamic array to copy the elements of the table over
+        new_buckets = DynamicArray()
+        old_buckets = self._buckets
+        for _ in range(new_capacity):
+            # append None for empty index value instead of LinkedList
+            new_buckets.append(None)
+        # re initialize size to 0 before using put method again
+        self._buckets = new_buckets
+        self._capacity = new_capacity
+        self._size = 0
+        for ix in range(old_buckets.length()):
+            #Rehash the index from the old buckets for each hash entry
+            entry = old_buckets.get_at_index(ix)
+            # Ignore any tombstones when resizing as they're dead to us
+            if entry is not None and not entry.is_tombstone:
+                # we put the values into our new buckets now
+                self.put(entry.key, entry.value)
+        return
 
     def table_load(self) -> float:
         """
-        TODO: Write this implementation
+        class function table_load
+        
+        This function calculates the load factor of the table given the number of buckets
+        and the number of elements or the size of the hashmap.
+
+        Args:
+            None
+
+        Return:
+            float number of the table load factor
         """
-        pass
+        # total elements
+        n = self.get_size()
+        # total buckets
+        cap = self.get_capacity()
+        m = cap if cap != 0 else 1 # Division error capture to ensure no division by 0
+        # load_factor
+        return n / m
 
     def empty_buckets(self) -> int:
         """
-        TODO: Write this implementation
+        class function empty_buckets
+
+        Returns the total empty buckets available within the HashMap
+
+        Args:
+            None
+
+        Return:
+            int of the total number of empty buckets
         """
-        pass
+        total_empty_buckets = 0
+        for ix in range(self._buckets.length()):
+            entry = self._buckets.get_at_index(ix)
+            total_empty_buckets += 1 if not entry or entry.is_tombstone == True else 0
+        return total_empty_buckets
 
     def get(self, key: str) -> object:
         """
-        TODO: Write this implementation
+        class function get
+        
+        returns the value of the key within the given HashMap
+
+        Args:
+            key (str): key for the given value
+
+        Return:
+            python object value if it exists otherwise None
         """
-        pass
+        cap = self.get_capacity()
+        j = 0
+        hash_key = self._hash_function(key)
+        while j < cap:
+            hash_idx = (hash_key + j ** 2) % cap # The Hash Index
+            entry = self._buckets.get_at_index(hash_idx)
+            if entry:
+                if entry.key == key and not entry.is_tombstone:
+                    return entry.value
+            if entry is None:
+                return
+
+            j += 1
+        return
 
     def contains_key(self, key: str) -> bool:
         """
-        TODO: Write this implementation
+        class function contains_key
+        
+        Return bool if the key exists within the given HashMap
+
+        Args:
+            key (str): key to search within the HashMap
+
+        Return:
+            bool if the key exists
         """
-        pass
+        if self._size == 0:
+            return False
+        
+        cap = self.get_capacity()
+        hash_key = self._hash_function(key)
+
+        j = 0
+        # Same idealogy as get however we return a boolean
+        while j < cap:
+            hash_idx = (hash_key + j ** 2) % cap
+            entry = self._buckets.get_at_index(hash_idx)
+
+            if entry:
+                if entry.key == key and not entry.is_tombstone:
+                    return True
+            if entry is None:
+                return False
+
+            j+= 1
+            
+        return False
 
     def remove(self, key: str) -> None:
         """
-        TODO: Write this implementation
+        class function remove
+        
+        The function helps remove the key and value within the HashMap. If the key exists,
+        then the value will be removed and the size will decrement
+
+        Args:
+            key (str): key to remove from the hashmap
+
+        Return:
+            None
         """
-        pass
+        if self._size == 0:
+            return
+        
+        cap = self.get_capacity()
+        j = 0
+        hash_key = self._hash_function(key)
+        while j < cap:
+            hash_idx = (hash_key + j ** 2) % cap # The Hash Index
+            entry = self._buckets.get_at_index(hash_idx)
+            if entry:
+                if entry.key == key and not entry.is_tombstone:
+                    entry.is_tombstone = True
+                    self._size -= 1
+                    return
+            if entry is None:
+                return
+
+            j += 1
+        return
 
     def get_keys_and_values(self) -> DynamicArray:
         """
-        TODO: Write this implementation
+        class function get_keys_and_values
+        
+        Function that helps return the list of keys and values found within the HashMap as
+        an array of tuples.
+
+        Args:
+            None
+
+        Return:
+            DynamicArray of tuples of each combination of keys and values found
         """
-        pass
+        kvs = DynamicArray()
+        for ix in range(self.get_capacity()):
+            entry = self._buckets.get_at_index(ix)
+            if entry and not entry.is_tombstone:
+                kvs.append((entry.key, entry.value))
+
+        return kvs
 
     def clear(self) -> None:
         """
-        TODO: Write this implementation
+        class function clear
+        
+        This functions help reset the HashMap buckets
         """
-        pass
+        self._buckets = DynamicArray()
+        self._size = 0
+        for _ in range(self.get_capacity()):
+            self._buckets.append(None)
 
-    def __iter__(self):
+    def __iter__(self) -> HashMapIterator:
         """
-        TODO: Write this implementation
+        HashMap internal iterator. Utilizes the HashMapIterator object
         """
-        pass
+        return HashMapIterator(self._buckets)
 
-    def __next__(self):
-        """
-        TODO: Write this implementation
-        """
-        pass
+    # def __next__(self):
+    #     """
+    #     TODO: Write this implementation
+    #     """
+    #     entry = self._buckets.get_at_index(0)
+
 
 
 # ------------------- BASIC TESTING ---------------------------------------- #
